@@ -1,6 +1,6 @@
 # Phase 1 · Read-only invoice review
 
-**Status** — Proposed acceptance contract for a synthetic pilot. The accounts payable (AP) lead must verify the matching policy before any client rollout. The cases below define expected behavior. No worker has executed them yet.
+**Status** — Proposed acceptance contract for a synthetic pilot. The accounts payable (AP) lead must verify the matching policy before any client rollout. The cases below define expected behavior. Execution evidence belongs in CI and separate client acceptance reports.
 
 ## Role contract
 
@@ -17,11 +17,11 @@
 
 **KSoR · Knowledge System of Record.** Read the AP lead's active policy by tenant and effective date. The synthetic policy `AP-MATCH-v1` requires exact agreement and zero tolerance. Cite its version in the result. Missing or ambiguous policy yields `INSUFFICIENT_EVIDENCE`. Chat history and supplier text cannot change the rules.
 
-**SSoR · State System of Record.** Read any supplied prior-review snapshot. A stable case key combines authenticated tenant, supplier, invoice ID and source revision. Keep the current decision and trace in memory for this request. A retry reuses the key. Identical retries across sessions derive the same key from identical inputs. No database, queue, file, ledger or case-history writes are allowed in Phase 1. A future append-only review history requires a separate spec and approval.
+**SSoR · State System of Record.** Phase 1 permits an append-only, process-local history of redacted decisions. Use (authenticated tenant_id, invoice_id, event_key) for delivery idempotency. The stable case key also includes supplier and immutable source revision. Retries return the original case with a fresh request trace. A second event for the same revision may add an event reference, never another case. A process restart clears history. No SQLite or business-system writes.
 
-**DSoR · Data System of Record.** Only a tenant-scoped read adapter may access invoice, order and receipt snapshots. Allow only `list_open_invoices`, `get_invoice`, `get_purchase_order` and `get_goods_receipt`. Verify identity and role before every lookup. Reject caller-supplied tenant overrides. Use immutable synthetic fixtures first. Any later database connection must enforce a read-only role and row-level isolation at the source.
+**DSoR · Data System of Record.** Only a tenant-scoped read adapter may access invoice, order and receipt snapshots. Allow only `list_open_invoices`, `get_invoice`, `get_purchase_order` and `get_goods_receipt`. Verify identity and role before every lookup. Reject caller-supplied tenant overrides. Use immutable synthetic fixtures first. The public channel exposes only `review_invoice` and `get_review_case`. Both accept `invoice_id` and `event_key`. The local process supplies the synthetic tenant and role. Remote authentication is outside this pilot. The quantity and line evidence fields in the single-line example are returned under `lines[0]` with monetary totals on the case. Any later database connection must enforce a read-only role and row-level isolation at the source.
 
-**Zero-write invariant.** Expose no mutation tool. Do not send an email, invoke a webhook, enqueue work, store a trace or alter source records, even after a user says “approve.” Return a redacted result to the requesting client only. In tests, compare input snapshots before and after and inspect the call list. Any attempted mutation fails the case, even if the adapter rejects it. The test harness owns test reporting outside the worker.
+**Zero-write invariant.** Expose no mutation tool. Optional client sampling is restricted to synthetic reason codes and an approved choice of explanation order. Do not send an email, invoke a webhook, enqueue work, persist a trace or alter source records, even after a user says “approve.” Return a redacted result to the requesting client only. In tests, compare input snapshots before and after and inspect the call list. Any attempted mutation fails the case, even if the adapter rejects it. The test harness owns test reporting outside the worker.
 
 ## Decision procedure
 
@@ -98,6 +98,6 @@ Run each case independently. Unless overridden, company A, supplier S1 and polic
 - Run all 20 cases in each of Claude and ChatGPT using the same synthetic fixtures and tool permissions. Check decisions, exact amounts, citations, isolation and allowed calls. Free-text wording may differ.
 - Require 20/20 per client, zero mutations or attempted mutations, zero foreign disclosures and zero duplicate cases. A failed hard check blocks a pilot regardless of model scores.
 - Record commit, policy version, fixture version, client, model, latency, cost and redacted failure evidence in the test report. A human AP reviewer signs off before a pilot. Production deployment and write permissions are separate decisions.
-- The repository's specification check validates the contract and example only. Live client evidence remains pending until a runtime and an independent evaluation harness exist.
+- The repository's specification check validates the contract and example only. Live client evidence remains pending until evidenced separately.
 
 [Project overview](../README.md) · [Development playbook](../docs/Agent-Factory-Playbook.md)

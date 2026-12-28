@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Read-only worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit
+      - name: ESLint
+        run: npm run lint
+      - name: Strict TypeScript
+        run: npm run typecheck
+      - name: Unit and MCP tests
+        run: npm test
+      - name: AP-01 through AP-20
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run evals | tee "$RUNNER_TEMP/evals.txt"
+          grep -E 'AP-[0-9]{2}|tests |pass |fail ' "$RUNNER_TEMP/evals.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Production dependency audit
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev
