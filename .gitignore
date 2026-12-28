@@ -1,0 +1,35 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+credentials.json
+token.json
+
+# Keep client records and local exports out of the public repository
+/private/
+/invoices/
+/receipts/
+/exports/
+/eval-results/
+*.sqlite*
+*.db
+*.log
+
+# Dependencies, generated files and caches
+node_modules/
+dist/
+build/
+coverage/
+.wrangler/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
